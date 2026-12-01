@@ -87,7 +87,7 @@ const closeUploadForm = () => {
 };
 
 // Закрытие по Escape
-const onDocumentKeydown = (evt) => {
+  const onDocumentKeydown = (evt) => {
   if (
     evt.key === 'Escape' &&
     !uploadOverlay.classList.contains('hidden')
