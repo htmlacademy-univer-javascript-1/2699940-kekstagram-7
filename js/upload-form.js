@@ -183,7 +183,7 @@ uploadForm.addEventListener('submit', async (evt) => {
 
     closeUploadForm();
     showMessage('success', '.success__button');
-  } catch {
+  } catch (error) {
     showMessage('error', '.error__button');
   } finally {
     submitButton.disabled = false;
