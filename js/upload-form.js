@@ -1,9 +1,13 @@
 
+import { resetScale } from './scale.js';
+import { resetEffects } from './effects.js';
+
 const uploadForm = document.querySelector('#upload-select-image');
 
 const fileInput = uploadForm.querySelector('.img-upload__input');
 const uploadOverlay = uploadForm.querySelector('.img-upload__overlay');
 const cancelButton = uploadForm.querySelector('.img-upload__cancel');
+const submitButton = uploadForm.querySelector('.img-upload__submit');
 
 const hashtagInput = uploadForm.querySelector('.text__hashtags');
 const descriptionInput = uploadForm.querySelector('.text__description');
@@ -20,19 +24,17 @@ const pristine = new window.Pristine(uploadForm, {
 const getHashtags = (value) =>
   value.trim().split(/\s+/).filter(Boolean);
 
-// Проверка правильности написания хештегов
+// Проверка формата хеш-тегов
 const isHashtagsFormatValid = (value) => {
-  const hashtags = getHashtags(value);
   const pattern = /^#[a-zа-яё0-9]{1,19}$/i;
-
-  return hashtags.every((hashtag) => pattern.test(hashtag));
+  return getHashtags(value).every((hashtag) => pattern.test(hashtag));
 };
 
-// Не больше пяти хештегов
+// Проверка количества хеш-тегов
 const isHashtagsCountValid = (value) =>
   getHashtags(value).length <= 5;
 
-// Хештеги не должны повторяться
+// Проверка повторяющихся хеш-тегов
 const isHashtagsUnique = (value) => {
   const hashtags = getHashtags(value).map((hashtag) =>
     hashtag.toLowerCase()
@@ -41,25 +43,25 @@ const isHashtagsUnique = (value) => {
   return new Set(hashtags).size === hashtags.length;
 };
 
-// Комментарий не длиннее 140 символов
+// Проверка комментария
 const isDescriptionValid = (value) => value.length <= 140;
 
 pristine.addValidator(
   hashtagInput,
   isHashtagsFormatValid,
-  'Неправильный формат хештега.'
+  'Хеш-тег должен начинаться с # и содержать только буквы и цифры. Максимум 20 символов.'
 );
 
 pristine.addValidator(
   hashtagInput,
   isHashtagsCountValid,
-  'Нельзя указать больше пяти хештегов.'
+  'Нельзя указать больше пяти хеш-тегов.'
 );
 
 pristine.addValidator(
   hashtagInput,
   isHashtagsUnique,
-  'Хештеги не должны повторяться.'
+  'Хеш-теги не должны повторяться.'
 );
 
 pristine.addValidator(
@@ -72,7 +74,10 @@ pristine.addValidator(
 const openUploadForm = () => {
   uploadOverlay.classList.remove('hidden');
   document.body.classList.add('modal-open');
+
   pristine.reset();
+  resetScale();
+  resetEffects();
 };
 
 // Закрытие формы
@@ -84,13 +89,16 @@ const closeUploadForm = () => {
   fileInput.value = '';
 
   pristine.reset();
+  resetScale();
+  resetEffects();
 };
 
-// Закрытие по Escape
+// Закрытие по клавише Escape
 const onDocumentKeydown = (evt) => {
   if (
     evt.key === 'Escape' &&
-    !uploadOverlay.classList.contains('hidden')
+    !uploadOverlay.classList.contains('hidden') &&
+    !document.querySelector('.success, .error')
   ) {
     closeUploadForm();
   }
@@ -103,7 +111,41 @@ const onTextFieldKeydown = (evt) => {
   }
 };
 
-// Открываем форму после выбора файла
+// Отображение сообщения
+const showMessage = (templateId, buttonSelector) => {
+  const template = document.querySelector(`#${templateId}`);
+  const messageElement = template.content.firstElementChild.cloneNode(true);
+
+  document.body.append(messageElement);
+
+  const closeMessage = () => {
+    messageElement.remove();
+    document.removeEventListener('keydown', onMessageKeydown);
+  };
+
+  const onMessageKeydown = (evt) => {
+    if (evt.key === 'Escape') {
+      evt.preventDefault();
+      closeMessage();
+    }
+  };
+
+  const onMessageClick = (evt) => {
+    if (evt.target === messageElement) {
+      closeMessage();
+    }
+  };
+
+  messageElement
+    .querySelector(buttonSelector)
+    .addEventListener('click', closeMessage);
+
+  messageElement.addEventListener('click', onMessageClick);
+
+  document.addEventListener('keydown', onMessageKeydown);
+};
+
+// Выбор фотографии
 fileInput.addEventListener('change', () => {
   if (fileInput.files.length > 0) {
     openUploadForm();
@@ -113,15 +155,37 @@ fileInput.addEventListener('change', () => {
 // Закрытие кнопкой
 cancelButton.addEventListener('click', closeUploadForm);
 
-// Закрытие клавишей Escape
+// Обработчики Escape
 document.addEventListener('keydown', onDocumentKeydown);
 
 hashtagInput.addEventListener('keydown', onTextFieldKeydown);
 descriptionInput.addEventListener('keydown', onTextFieldKeydown);
 
-// Проверка перед отправкой
-uploadForm.addEventListener('submit', (evt) => {
+// Отправка формы
+uploadForm.addEventListener('submit', async (evt) => {
+  evt.preventDefault();
+
   if (!pristine.validate()) {
-    evt.preventDefault();
+    return;
+  }
+
+  submitButton.disabled = true;
+
+  try {
+    const response = await fetch(uploadForm.action, {
+      method: 'POST',
+      body: new FormData(uploadForm)
+    });
+
+    if (!response.ok) {
+      throw new Error('Ошибка отправки формы');
+    }
+
+    closeUploadForm();
+    showMessage('success', '.success__button');
+  } catch {
+    showMessage('error', '.error__button');
+  } finally {
+    submitButton.disabled = false;
   }
 });
