@@ -21,9 +21,7 @@ const pristine = new window.Pristine(uploadForm, {
 });
 
 // Получение массива хеш-тегов
-const getHashtags = (value) => {
-  return value.trim().split(/\s+/).filter(Boolean);
-};
+const getHashtags = (value) => value.trim().split(/\s+/).filter(Boolean);
 
 // Проверка формата хеш-тегов
 const isHashtagsFormatValid = (value) => {
@@ -34,9 +32,7 @@ const isHashtagsFormatValid = (value) => {
 };
 
 // Проверка количества хеш-тегов
-const isHashtagsCountValid = (value) => {
-  return getHashtags(value).length <= 5;
-};
+const isHashtagsCountValid = (value) => getHashtags(value).length <= 5;
 
 // Проверка повторяющихся хеш-тегов
 const isHashtagsUnique = (value) => {
@@ -48,9 +44,7 @@ const isHashtagsUnique = (value) => {
 };
 
 // Проверка длины комментария
-const isDescriptionValid = (value) => {
-  return value.length <= 140;
-};
+const isDescriptionValid = (value) => value.length <= 140;
 
 // Подключение проверок Pristine
 pristine.addValidator(
@@ -110,7 +104,7 @@ const onDocumentKeydown = (evt) => {
   }
 };
 
-// Не закрываем форму при вводе текста
+// Защита формы от закрытия при вводе текста
 const onTextFieldKeydown = (evt) => {
   if (evt.key === 'Escape') {
     evt.stopPropagation();
