@@ -1,3 +1,5 @@
+import { resetScale } from './scale.js';
+import { resetEffects } from './effects.js';
 
 const uploadForm = document.querySelector('#upload-select-image');
 
@@ -84,6 +86,8 @@ const closeUploadForm = () => {
   fileInput.value = '';
 
   pristine.reset();
+  resetScale();
+resetEffects();
 };
 
 // Закрытие по Escape
