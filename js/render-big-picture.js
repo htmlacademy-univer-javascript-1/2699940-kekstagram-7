@@ -11,6 +11,11 @@ const commentCountBlock = bigPicture.querySelector('.social__comment-count');
 const commentsLoader = bigPicture.querySelector('.comments-loader');
 const closeButton = bigPicture.querySelector('.big-picture__cancel');
 
+const COMMENTS_PER_STEP = 5;
+
+let currentComments = [];
+let shownCommentsCount = 0;
+
 const createComment = (comment) => {
   const commentElement = document.createElement('li');
   commentElement.classList.add('social__comment');
@@ -31,15 +36,29 @@ const createComment = (comment) => {
   return commentElement;
 };
 
-const renderComments = (comments) => {
+const renderNextComments = () => {
   const fragment = document.createDocumentFragment();
 
-  comments.forEach((comment) => {
+  const nextComments = currentComments.slice(
+    shownCommentsCount,
+    shownCommentsCount + COMMENTS_PER_STEP
+  );
+
+  nextComments.forEach((comment) => {
     fragment.append(createComment(comment));
   });
 
-  commentsContainer.innerHTML = '';
   commentsContainer.append(fragment);
+
+  shownCommentsCount += nextComments.length;
+
+  commentCountBlock.firstChild.textContent = `${shownCommentsCount} из `;
+
+  if (shownCommentsCount >= currentComments.length) {
+    commentsLoader.classList.add('hidden');
+  } else {
+    commentsLoader.classList.remove('hidden');
+  }
 };
 
 const closeBigPicture = () => {
@@ -63,14 +82,20 @@ const openBigPicture = (photo) => {
   commentsCount.textContent = photo.comments.length;
   description.textContent = photo.description;
 
-  renderComments(photo.comments);
+  currentComments = photo.comments;
+  shownCommentsCount = 0;
 
-  commentCountBlock.classList.add('hidden');
-  commentsLoader.classList.add('hidden');
+  commentsContainer.innerHTML = '';
+
+  commentCountBlock.classList.remove('hidden');
+  commentsLoader.classList.remove('hidden');
+
+  renderNextComments();
 
   document.body.classList.add('modal-open');
 };
 
+commentsLoader.addEventListener('click', renderNextComments);
 closeButton.addEventListener('click', closeBigPicture);
 document.addEventListener('keydown', onDocumentKeydown);
 
