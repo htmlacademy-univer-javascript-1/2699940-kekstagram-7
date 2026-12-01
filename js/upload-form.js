@@ -17,43 +17,49 @@ const pristine = new window.Pristine(uploadForm, {
   errorTextClass: 'text-help'
 });
 
-// Получаем массив хэш-тегов
 const getHashtags = (value) =>
   value.trim().split(/\s+/).filter(Boolean);
 
-// Проверяем хэш-теги
-const isHashtagsValid = (value) => {
+// Проверка правильности написания хештегов
+const isHashtagsFormatValid = (value) => {
   const hashtags = getHashtags(value);
+  const pattern = /^#[a-zа-яё0-9]{1,19}$/i;
 
-  const isCountValid = hashtags.length <= 5;
-
-  const isLengthValid = hashtags.every(
-    (hashtag) => hashtag.length <= 20
-  );
-
-  const hashtagPattern = /^#(?=.*[a-zа-яё])[a-zа-яё0-9]{1,19}$/i;
-
-  const isFormatValid = hashtags.every(
-    (hashtag) => hashtagPattern.test(hashtag)
-  );
-
-  const uniqueHashtags = new Set(
-    hashtags.map((hashtag) => hashtag.toLowerCase())
-  );
-
-  const isUnique = uniqueHashtags.size === hashtags.length;
-
-  return isCountValid && isLengthValid && isFormatValid && isUnique;
+  return hashtags.every((hashtag) => pattern.test(hashtag));
 };
 
-// Проверяем длину комментария
+// Не больше пяти хештегов
+const isHashtagsCountValid = (value) =>
+  getHashtags(value).length <= 5;
+
+// Хештеги не должны повторяться
+const isHashtagsUnique = (value) => {
+  const hashtags = getHashtags(value).map((hashtag) =>
+    hashtag.toLowerCase()
+  );
+
+  return new Set(hashtags).size === hashtags.length;
+};
+
+// Комментарий не длиннее 140 символов
 const isDescriptionValid = (value) => value.length <= 140;
 
-// Подключаем проверки к Pristine
 pristine.addValidator(
   hashtagInput,
-  isHashtagsValid,
-  'Проверьте хэш-теги: максимум 5, до 20 символов каждый, без повторов и спецсимволов.'
+  isHashtagsFormatValid,
+  'Неправильный формат хештега.'
+);
+
+pristine.addValidator(
+  hashtagInput,
+  isHashtagsCountValid,
+  'Нельзя указать больше пяти хештегов.'
+);
+
+pristine.addValidator(
+  hashtagInput,
+  isHashtagsUnique,
+  'Хештеги не должны повторяться.'
 );
 
 pristine.addValidator(
@@ -62,14 +68,14 @@ pristine.addValidator(
   'Комментарий не должен превышать 140 символов.'
 );
 
-// Открываем форму
+// Открытие формы
 const openUploadForm = () => {
   uploadOverlay.classList.remove('hidden');
   document.body.classList.add('modal-open');
   pristine.reset();
 };
 
-// Закрываем форму и очищаем поля
+// Закрытие формы
 const closeUploadForm = () => {
   uploadOverlay.classList.add('hidden');
   document.body.classList.remove('modal-open');
@@ -80,39 +86,40 @@ const closeUploadForm = () => {
   pristine.reset();
 };
 
-// Закрываем форму клавишей Escape
+// Закрытие по Escape
 const onDocumentKeydown = (evt) => {
-  if (evt.key === 'Escape' && !uploadOverlay.classList.contains('hidden')) {
+  if (
+    evt.key === 'Escape' &&
+    !uploadOverlay.classList.contains('hidden')
+  ) {
     closeUploadForm();
   }
 };
 
-// Не закрываем форму при нажатии Escape
-// во время ввода хэш-тегов или комментария
+// Не закрываем форму при вводе текста
 const onTextFieldKeydown = (evt) => {
   if (evt.key === 'Escape') {
     evt.stopPropagation();
   }
 };
 
-// Открываем форму после выбора фотографии
+// Открываем форму после выбора файла
 fileInput.addEventListener('change', () => {
   if (fileInput.files.length > 0) {
     openUploadForm();
   }
 });
 
-// Закрываем форму по кнопке
+// Закрытие кнопкой
 cancelButton.addEventListener('click', closeUploadForm);
 
-// Закрываем форму по Escape
+// Закрытие клавишей Escape
 document.addEventListener('keydown', onDocumentKeydown);
 
-// Обрабатываем Escape в текстовых полях
 hashtagInput.addEventListener('keydown', onTextFieldKeydown);
 descriptionInput.addEventListener('keydown', onTextFieldKeydown);
 
-// Проверяем форму перед отправкой
+// Проверка перед отправкой
 uploadForm.addEventListener('submit', (evt) => {
   if (!pristine.validate()) {
     evt.preventDefault();
