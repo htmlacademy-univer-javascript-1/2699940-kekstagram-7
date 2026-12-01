@@ -1,4 +1,7 @@
 
+import { resetScale } from './scale.js';
+import { resetEffects } from './effects.js';
+
 const uploadForm = document.querySelector('#upload-select-image');
 
 const fileInput = uploadForm.querySelector('.img-upload__input');
@@ -17,10 +20,12 @@ const pristine = new window.Pristine(uploadForm, {
   errorTextClass: 'text-help'
 });
 
-const getHashtags = (value) =>
-  value.trim().split(/\s+/).filter(Boolean);
+// Получение массива хеш-тегов
+const getHashtags = (value) => {
+  return value.trim().split(/\s+/).filter(Boolean);
+};
 
-// Проверка правильности написания хештегов
+// Проверка формата хеш-тегов
 const isHashtagsFormatValid = (value) => {
   const hashtags = getHashtags(value);
   const pattern = /^#[a-zа-яё0-9]{1,19}$/i;
@@ -28,11 +33,12 @@ const isHashtagsFormatValid = (value) => {
   return hashtags.every((hashtag) => pattern.test(hashtag));
 };
 
-// Не больше пяти хештегов
-const isHashtagsCountValid = (value) =>
-  getHashtags(value).length <= 5;
+// Проверка количества хеш-тегов
+const isHashtagsCountValid = (value) => {
+  return getHashtags(value).length <= 5;
+};
 
-// Хештеги не должны повторяться
+// Проверка повторяющихся хеш-тегов
 const isHashtagsUnique = (value) => {
   const hashtags = getHashtags(value).map((hashtag) =>
     hashtag.toLowerCase()
@@ -41,25 +47,28 @@ const isHashtagsUnique = (value) => {
   return new Set(hashtags).size === hashtags.length;
 };
 
-// Комментарий не длиннее 140 символов
-const isDescriptionValid = (value) => value.length <= 140;
+// Проверка длины комментария
+const isDescriptionValid = (value) => {
+  return value.length <= 140;
+};
 
+// Подключение проверок Pristine
 pristine.addValidator(
   hashtagInput,
   isHashtagsFormatValid,
-  'Неправильный формат хештега.'
+  'Неправильный формат хеш-тега.'
 );
 
 pristine.addValidator(
   hashtagInput,
   isHashtagsCountValid,
-  'Нельзя указать больше пяти хештегов.'
+  'Нельзя указать больше пяти хеш-тегов.'
 );
 
 pristine.addValidator(
   hashtagInput,
   isHashtagsUnique,
-  'Хештеги не должны повторяться.'
+  'Хеш-теги не должны повторяться.'
 );
 
 pristine.addValidator(
@@ -72,7 +81,10 @@ pristine.addValidator(
 const openUploadForm = () => {
   uploadOverlay.classList.remove('hidden');
   document.body.classList.add('modal-open');
+
   pristine.reset();
+  resetScale();
+  resetEffects();
 };
 
 // Закрытие формы
@@ -84,9 +96,11 @@ const closeUploadForm = () => {
   fileInput.value = '';
 
   pristine.reset();
+  resetScale();
+  resetEffects();
 };
 
-// Закрытие по Escape
+// Закрытие формы по Escape
 const onDocumentKeydown = (evt) => {
   if (
     evt.key === 'Escape' &&
@@ -103,7 +117,7 @@ const onTextFieldKeydown = (evt) => {
   }
 };
 
-// Открываем форму после выбора файла
+// Открытие формы после выбора фотографии
 fileInput.addEventListener('change', () => {
   if (fileInput.files.length > 0) {
     openUploadForm();
@@ -113,13 +127,13 @@ fileInput.addEventListener('change', () => {
 // Закрытие кнопкой
 cancelButton.addEventListener('click', closeUploadForm);
 
-// Закрытие клавишей Escape
+// Обработчик Escape
 document.addEventListener('keydown', onDocumentKeydown);
 
 hashtagInput.addEventListener('keydown', onTextFieldKeydown);
 descriptionInput.addEventListener('keydown', onTextFieldKeydown);
 
-// Проверка перед отправкой
+// Проверка формы перед отправкой
 uploadForm.addEventListener('submit', (evt) => {
   if (!pristine.validate()) {
     evt.preventDefault();
