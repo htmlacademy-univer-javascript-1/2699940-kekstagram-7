@@ -12,6 +12,10 @@ const submitButton = uploadForm.querySelector('.img-upload__submit');
 
 const hashtagInput = uploadForm.querySelector('.text__hashtags');
 const descriptionInput = uploadForm.querySelector('.text__description');
+const previewImage = uploadForm.querySelector('.img-upload__preview img');
+
+const defaultPreviewSrc = previewImage.src;
+let previewObjectUrl = null;
 
 const pristine = new window.Pristine(uploadForm, {
   classTo: 'img-upload__field-wrapper',
@@ -48,7 +52,7 @@ const isHashtagsUnique = (value) => {
 // Проверка длины комментария
 const isDescriptionValid = (value) => value.length <= 140;
 
-// Добавление валидаторов
+// Подключение валидаторов
 pristine.addValidator(
   hashtagInput,
   isHashtagsFormatValid,
@@ -72,6 +76,32 @@ pristine.addValidator(
   isDescriptionValid,
   'Комментарий не должен превышать 140 символов.'
 );
+
+// Сброс предварительного просмотра фотографии
+const resetPreview = () => {
+  previewImage.src = defaultPreviewSrc;
+
+  if (previewObjectUrl !== null) {
+    URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+  }
+};
+
+// Загрузка выбранной фотографии
+const loadPreview = () => {
+  const file = fileInput.files[0];
+
+  if (!file) {
+    return;
+  }
+
+  if (previewObjectUrl !== null) {
+    URL.revokeObjectURL(previewObjectUrl);
+  }
+
+  previewObjectUrl = URL.createObjectURL(file);
+  previewImage.src = previewObjectUrl;
+};
 
 // Активное сообщение
 let activeMessage = null;
@@ -112,7 +142,7 @@ const openUploadForm = () => {
   resetEffects();
 };
 
-// Закрытие и сброс формы
+// Закрытие формы
 const closeUploadForm = () => {
   uploadOverlay.classList.add('hidden');
   document.body.classList.remove('modal-open');
@@ -120,6 +150,7 @@ const closeUploadForm = () => {
   uploadForm.reset();
   fileInput.value = '';
 
+  resetPreview();
   pristine.reset();
   resetScale();
   resetEffects();
@@ -148,9 +179,10 @@ const onDocumentKeydown = (evt) => {
   }
 };
 
-// Открытие формы после выбора файла
+// Выбор фотографии и открытие редактора
 fileInput.addEventListener('change', () => {
   if (fileInput.files.length > 0) {
+    loadPreview();
     openUploadForm();
   }
 });
@@ -158,10 +190,10 @@ fileInput.addEventListener('change', () => {
 // Закрытие кнопкой
 cancelButton.addEventListener('click', closeUploadForm);
 
-// Обработчик Escape
+// Обработка Escape
 document.addEventListener('keydown', onDocumentKeydown);
 
-// Отправка формы на сервер
+// Отправка формы
 uploadForm.addEventListener('submit', (evt) => {
   evt.preventDefault();
 
