@@ -8,6 +8,7 @@ const pictureTemplate = document
   .content
   .querySelector('.picture');
 
+// Создание миниатюры
 const createPicture = (photo) => {
   const pictureElement = pictureTemplate.cloneNode(true);
 
@@ -29,7 +30,17 @@ const createPicture = (photo) => {
   return pictureElement;
 };
 
+// Удаление ранее отрисованных фотографий
+const removeThumbnails = () => {
+  picturesContainer.querySelectorAll('.picture').forEach((picture) => {
+    picture.remove();
+  });
+};
+
+// Отрисовка фотографий
 const renderThumbnails = (pictures) => {
+  removeThumbnails();
+
   const fragment = document.createDocumentFragment();
 
   pictures.forEach((photo) => {
@@ -39,4 +50,4 @@ const renderThumbnails = (pictures) => {
   picturesContainer.append(fragment);
 };
 
-export { renderThumbnails };
+export { renderThumbnails, removeThumbnails };

@@ -1,6 +1,7 @@
 
 import { getData } from './api.js';
 import { renderThumbnails } from './render-thumbnails.js';
+import { initFilters } from './filters.js';
 import './upload-form.js';
 
 // Сообщение об ошибке загрузки фотографий
@@ -24,5 +25,8 @@ const showLoadError = () => {
 
 // Получение фотографий с сервера
 getData()
-  .then(renderThumbnails)
+  .then((pictures) => {
+    renderThumbnails(pictures);
+    initFilters(pictures);
+  })
   .catch(showLoadError);
