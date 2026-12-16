@@ -18,10 +18,7 @@ const showLoadError = () => {
   const errorButton = errorElement.querySelector('.error__button');
 
   errorButton.textContent = 'Закрыть';
-
-  errorButton.addEventListener('click', () => {
-    errorElement.remove();
-  });
+  errorButton.addEventListener('click', () => errorElement.remove());
 
   document.body.append(errorElement);
 };
