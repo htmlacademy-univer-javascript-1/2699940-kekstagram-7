@@ -14,9 +14,24 @@ const hashtagInput = uploadForm.querySelector('.text__hashtags');
 const descriptionInput = uploadForm.querySelector('.text__description');
 const previewImage = uploadForm.querySelector('.img-upload__preview img');
 
-const defaultPreviewSrc = previewImage.src;
-let previewObjectUrl = null;
+const effectPreviews = document.querySelectorAll('.effects__preview');
 
+const defaultPreviewSrc = previewImage.src;
+
+const defaultEffectBackgrounds = Array.from(effectPreviews, (element) =>
+  element.style.backgroundImage
+);
+
+let previewObjectUrl = null;
+let activeMessage = null;
+
+// Адрес сервера 32-го сезона
+uploadForm.action = 'https://32.javascript.htmlacademy.pro/kekstagram';
+
+// Убираем maxlength, чтобы Pristine самостоятельно проверял длину комментария
+descriptionInput.removeAttribute('maxlength');
+
+// Настройки Pristine
 const pristine = new window.Pristine(uploadForm, {
   classTo: 'img-upload__field-wrapper',
   errorClass: 'has-danger',
@@ -24,7 +39,7 @@ const pristine = new window.Pristine(uploadForm, {
   errorTextParent: 'img-upload__field-wrapper',
   errorTextTag: 'div',
   errorTextClass: 'text-help'
-});
+}, true);
 
 // Получение массива хеш-тегов
 const getHashtags = (value) => value.trim().split(/\s+/).filter(Boolean);
@@ -38,7 +53,8 @@ const isHashtagsFormatValid = (value) => {
 };
 
 // Проверка количества хеш-тегов
-const isHashtagsCountValid = (value) => getHashtags(value).length <= 5;
+const isHashtagsCountValid = (value) =>
+  getHashtags(value).length <= 5;
 
 // Проверка повторяющихся хеш-тегов
 const isHashtagsUnique = (value) => {
@@ -77,9 +93,13 @@ pristine.addValidator(
   'Комментарий не должен превышать 140 символов.'
 );
 
-// Сброс предварительного просмотра фотографии
+// Сброс предварительного просмотра
 const resetPreview = () => {
   previewImage.src = defaultPreviewSrc;
+
+  effectPreviews.forEach((element, index) => {
+    element.style.backgroundImage = defaultEffectBackgrounds[index];
+  });
 
   if (previewObjectUrl !== null) {
     URL.revokeObjectURL(previewObjectUrl);
@@ -100,11 +120,15 @@ const loadPreview = () => {
   }
 
   previewObjectUrl = URL.createObjectURL(file);
-  previewImage.src = previewObjectUrl;
-};
 
-// Активное сообщение
-let activeMessage = null;
+  // Основное изображение
+  previewImage.src = previewObjectUrl;
+
+  // Изображения для всех эффектов
+  effectPreviews.forEach((element) => {
+    element.style.backgroundImage = `url("${previewObjectUrl}")`;
+  });
+};
 
 // Закрытие сообщения
 const closeMessage = () => {
@@ -116,12 +140,16 @@ const closeMessage = () => {
 
 // Показ сообщения об успехе или ошибке
 const showMessage = (type) => {
+  closeMessage();
+
   const template = document.querySelector(`#${type}`);
   const messageElement = template.content.firstElementChild.cloneNode(true);
+
   const messageButton = messageElement.querySelector(`.${type}__button`);
 
   messageButton.addEventListener('click', closeMessage);
 
+  // Закрытие по клику на подложку
   messageElement.addEventListener('click', (evt) => {
     if (evt.target === messageElement) {
       closeMessage();
@@ -129,6 +157,7 @@ const showMessage = (type) => {
   });
 
   activeMessage = messageElement;
+
   document.body.append(messageElement);
 };
 
@@ -136,6 +165,8 @@ const showMessage = (type) => {
 const openUploadForm = () => {
   uploadOverlay.classList.remove('hidden');
   document.body.classList.add('modal-open');
+
+  submitButton.disabled = false;
 
   pristine.reset();
   resetScale();
@@ -150,23 +181,28 @@ const closeUploadForm = () => {
   uploadForm.reset();
   fileInput.value = '';
 
+  submitButton.disabled = false;
+
   resetPreview();
   pristine.reset();
   resetScale();
   resetEffects();
 };
 
-// Обработка клавиши Escape
+// Обработка Escape
 const onDocumentKeydown = (evt) => {
   if (evt.key !== 'Escape') {
     return;
   }
 
+  // Сначала закрываем сообщение
   if (activeMessage) {
     closeMessage();
+    evt.stopPropagation();
     return;
   }
 
+  // Не закрываем форму при вводе текста
   if (
     evt.target === hashtagInput ||
     evt.target === descriptionInput
@@ -174,12 +210,13 @@ const onDocumentKeydown = (evt) => {
     return;
   }
 
+  // Закрываем форму
   if (!uploadOverlay.classList.contains('hidden')) {
     closeUploadForm();
   }
 };
 
-// Выбор фотографии и открытие редактора
+// Выбор фотографии
 fileInput.addEventListener('change', () => {
   if (fileInput.files.length > 0) {
     loadPreview();
@@ -190,11 +227,11 @@ fileInput.addEventListener('change', () => {
 // Закрытие кнопкой
 cancelButton.addEventListener('click', closeUploadForm);
 
-// Обработка Escape
+// Закрытие клавишей Escape
 document.addEventListener('keydown', onDocumentKeydown);
 
 // Отправка формы
-uploadForm.addEventListener('submit', (evt) => {
+uploadForm.addEventListener('submit', async (evt) => {
   evt.preventDefault();
 
   if (!pristine.validate()) {
@@ -203,15 +240,14 @@ uploadForm.addEventListener('submit', (evt) => {
 
   submitButton.disabled = true;
 
-  sendData(new FormData(uploadForm))
-    .then(() => {
-      closeUploadForm();
-      showMessage('success');
-    })
-    .catch(() => {
-      showMessage('error');
-    })
-    .finally(() => {
-      submitButton.disabled = false;
-    });
+  try {
+    await sendData(new FormData(uploadForm));
+
+    closeUploadForm();
+    showMessage('success');
+  } catch {
+    showMessage('error');
+  } finally {
+    submitButton.disabled = false;
+  }
 });
