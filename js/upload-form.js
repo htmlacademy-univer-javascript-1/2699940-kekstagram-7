@@ -29,7 +29,7 @@ let activeMessage = null;
 // Адрес отправки фотографии
 uploadForm.action = 'https://32.javascript.htmlacademy.pro/kekstagram';
 
-// Убираем ограничение HTML, чтобы Pristine самостоятельно проверял длину
+// Убираем ограничение HTML
 descriptionInput.removeAttribute('maxlength');
 
 // Настройки Pristine
@@ -122,10 +122,8 @@ const loadPreview = () => {
 
   previewObjectUrl = URL.createObjectURL(file);
 
-  // Основное изображение
   previewImage.src = previewObjectUrl;
 
-  // Миниатюры всех эффектов
   effectPreviews.forEach((preview) => {
     preview.style.backgroundImage = `url("${previewObjectUrl}")`;
   });
@@ -145,6 +143,9 @@ const showMessage = (type) => {
 
   const template = document.querySelector(`#${type}`);
   const messageElement = template.content.firstElementChild.cloneNode(true);
+
+  // Размещаем сообщение поверх окна редактирования
+  messageElement.style.zIndex = '3';
 
   const messageButton = messageElement.querySelector(`.${type}__button`);
 
