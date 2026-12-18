@@ -1,6 +1,6 @@
 
 const GET_DATA_URL = 'https://32.javascript.htmlacademy.pro/kekstagram/data';
-const SEND_DATA_URL = 'https://32.javascript.htmlacademy.pro/kekstagram//';
+const SEND_DATA_URL = 'https://32.javascript.htmlacademy.pro/kekstagram/';
 
 // Получение фотографий с сервера
 const getData = async () => {
