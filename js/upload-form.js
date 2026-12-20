@@ -18,17 +18,18 @@ const effectPreviews = document.querySelectorAll('.effects__preview');
 
 const defaultPreviewSrc = previewImage.src;
 
-const defaultEffectBackgrounds = Array.from(effectPreviews, (element) =>
-  element.style.backgroundImage
+const defaultEffectBackgrounds = Array.from(
+  effectPreviews,
+  (preview) => preview.style.backgroundImage
 );
 
 let previewObjectUrl = null;
 let activeMessage = null;
 
-// Адрес сервера 32-го сезона
+// Адрес отправки фотографии
 uploadForm.action = 'https://32.javascript.htmlacademy.pro/kekstagram';
 
-// Убираем maxlength, чтобы Pristine самостоятельно проверял длину комментария
+// Убираем ограничение HTML
 descriptionInput.removeAttribute('maxlength');
 
 // Настройки Pristine
@@ -38,8 +39,8 @@ const pristine = new window.Pristine(uploadForm, {
   successClass: 'has-success',
   errorTextParent: 'img-upload__field-wrapper',
   errorTextTag: 'div',
-  errorTextClass: 'text-help'
-}, true);
+  errorTextClass: 'pristine-error'
+});
 
 // Получение массива хеш-тегов
 const getHashtags = (value) => value.trim().split(/\s+/).filter(Boolean);
@@ -97,8 +98,8 @@ pristine.addValidator(
 const resetPreview = () => {
   previewImage.src = defaultPreviewSrc;
 
-  effectPreviews.forEach((element, index) => {
-    element.style.backgroundImage = defaultEffectBackgrounds[index];
+  effectPreviews.forEach((preview, index) => {
+    preview.style.backgroundImage = defaultEffectBackgrounds[index];
   });
 
   if (previewObjectUrl !== null) {
@@ -107,7 +108,7 @@ const resetPreview = () => {
   }
 };
 
-// Загрузка выбранной фотографии
+// Загрузка выбранного изображения
 const loadPreview = () => {
   const file = fileInput.files[0];
 
@@ -121,12 +122,10 @@ const loadPreview = () => {
 
   previewObjectUrl = URL.createObjectURL(file);
 
-  // Основное изображение
   previewImage.src = previewObjectUrl;
 
-  // Изображения для всех эффектов
-  effectPreviews.forEach((element) => {
-    element.style.backgroundImage = `url("${previewObjectUrl}")`;
+  effectPreviews.forEach((preview) => {
+    preview.style.backgroundImage = `url("${previewObjectUrl}")`;
   });
 };
 
@@ -144,6 +143,9 @@ const showMessage = (type) => {
 
   const template = document.querySelector(`#${type}`);
   const messageElement = template.content.firstElementChild.cloneNode(true);
+
+  // Размещаем сообщение поверх окна редактирования
+  messageElement.style.zIndex = '3';
 
   const messageButton = messageElement.querySelector(`.${type}__button`);
 
@@ -195,7 +197,7 @@ const onDocumentKeydown = (evt) => {
     return;
   }
 
-  // Сначала закрываем сообщение
+  // Если открыто сообщение, закрываем только его
   if (activeMessage) {
     closeMessage();
     evt.stopPropagation();
@@ -231,7 +233,7 @@ cancelButton.addEventListener('click', closeUploadForm);
 document.addEventListener('keydown', onDocumentKeydown);
 
 // Отправка формы
-uploadForm.addEventListener('submit', async (evt) => {
+uploadForm.addEventListener('submit', (evt) => {
   evt.preventDefault();
 
   if (!pristine.validate()) {
@@ -240,14 +242,15 @@ uploadForm.addEventListener('submit', async (evt) => {
 
   submitButton.disabled = true;
 
-  try {
-    await sendData(new FormData(uploadForm));
-
-    closeUploadForm();
-    showMessage('success');
-  } catch {
-    showMessage('error');
-  } finally {
-    submitButton.disabled = false;
-  }
+  sendData(new FormData(uploadForm))
+    .then(() => {
+      closeUploadForm();
+      showMessage('success');
+    })
+    .catch(() => {
+      showMessage('error');
+    })
+    .finally(() => {
+      submitButton.disabled = false;
+    });
 });
