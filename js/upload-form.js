@@ -233,7 +233,7 @@ cancelButton.addEventListener('click', closeUploadForm);
 document.addEventListener('keydown', onDocumentKeydown);
 
 // Отправка формы
-uploadForm.addEventListener('submit', async (evt) => {
+uploadForm.addEventListener('submit', (evt) => {
   evt.preventDefault();
 
   if (!pristine.validate()) {
@@ -242,14 +242,15 @@ uploadForm.addEventListener('submit', async (evt) => {
 
   submitButton.disabled = true;
 
-  try {
-    await sendData(new FormData(uploadForm));
-
-    closeUploadForm();
-    showMessage('success');
-  } catch {
-    showMessage('error');
-  } finally {
-    submitButton.disabled = false;
-  }
+  sendData(new FormData(uploadForm))
+    .then(() => {
+      closeUploadForm();
+      showMessage('success');
+    })
+    .catch(() => {
+      showMessage('error');
+    })
+    .finally(() => {
+      submitButton.disabled = false;
+    });
 });
