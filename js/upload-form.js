@@ -191,7 +191,7 @@ const closeUploadForm = () => {
   resetEffects();
 };
 
-// Обработка клавиши Escape
+// Обработка Escape
 const onDocumentKeydown = (evt) => {
   if (evt.key !== 'Escape') {
     return;
@@ -200,6 +200,7 @@ const onDocumentKeydown = (evt) => {
   // Если открыто сообщение, закрываем только его
   if (activeMessage) {
     closeMessage();
+    evt.stopPropagation();
     return;
   }
 
@@ -228,11 +229,11 @@ fileInput.addEventListener('change', () => {
 // Закрытие кнопкой
 cancelButton.addEventListener('click', closeUploadForm);
 
-// Обработка Escape
+// Закрытие клавишей Escape
 document.addEventListener('keydown', onDocumentKeydown);
 
 // Отправка формы
-uploadForm.addEventListener('submit', (evt) => {
+uploadForm.addEventListener('submit', async (evt) => {
   evt.preventDefault();
 
   if (!pristine.validate()) {
@@ -241,15 +242,14 @@ uploadForm.addEventListener('submit', (evt) => {
 
   submitButton.disabled = true;
 
-  sendData(new FormData(uploadForm))
-    .then(() => {
-      closeUploadForm();
-      showMessage('success');
-    })
-    .catch(() => {
-      showMessage('error');
-    })
-    .finally(() => {
-      submitButton.disabled = false;
-    });
+  try {
+    await sendData(new FormData(uploadForm));
+
+    closeUploadForm();
+    showMessage('success');
+  } catch {
+    showMessage('error');
+  } finally {
+    submitButton.disabled = false;
+  }
 });
