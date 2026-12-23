@@ -4,6 +4,19 @@ import { renderThumbnails } from './render-thumbnails.js';
 
 const RANDOM_PICTURES_COUNT = 10;
 const RERENDER_DELAY = 500;
+const ACTIVE_FILTER_CLASS = 'img-filters__button--active';
+const FILTER_BUTTON_SELECTOR = '.img-filters__button';
+
+const filtersElement = document.querySelector('.img-filters');
+const filtersFormElement = filtersElement.querySelector('.img-filters__form');
+
+const defaultFilterButtonElement = filtersFormElement.querySelector('#filter-default');
+const randomFilterButtonElement = filtersFormElement.querySelector('#filter-random');
+const discussedFilterButtonElement = filtersFormElement.querySelector('#filter-discussed');
+
+const filterButtonElements = filtersFormElement.querySelectorAll(
+  FILTER_BUTTON_SELECTOR
+);
 
 // Получение случайных фотографий без повторений
 const getRandomPictures = (pictures) => {
@@ -19,64 +32,87 @@ const getRandomPictures = (pictures) => {
   return shuffledPictures.slice(0, RANDOM_PICTURES_COUNT);
 };
 
-// Сортировка фотографий по количеству комментариев
+// Получение фотографий, отсортированных по количеству комментариев
 const getDiscussedPictures = (pictures) =>
-  pictures.slice().sort((a, b) => b.comments.length - a.comments.length);
+  pictures.slice().sort(
+    (firstPicture, secondPicture) =>
+      secondPicture.comments.length - firstPicture.comments.length
+  );
 
-// Инициализация фильтров
-const initFilters = (pictures) => {
-  const filtersElement = document.querySelector('.img-filters');
-  const filtersForm = filtersElement.querySelector('.img-filters__form');
+// Переключение активной кнопки
+const setActiveButton = (activeButtonElement) => {
+  filterButtonElements.forEach((filterButtonElement) => {
+    filterButtonElement.classList.remove(ACTIVE_FILTER_CLASS);
+  });
 
-  const defaultButton = document.querySelector('#filter-default');
-  const randomButton = document.querySelector('#filter-random');
-  const discussedButton = document.querySelector('#filter-discussed');
+  activeButtonElement.classList.add(ACTIVE_FILTER_CLASS);
+};
 
-  // Отображение фильтров после загрузки фотографий
-  filtersElement.classList.remove('img-filters--inactive');
+// Получение фотографий для выбранного фильтра
+const getFilteredPictures = (
+  selectedFilterButtonElement,
+  pictures,
+  discussedPictures
+) => {
+  if (selectedFilterButtonElement === randomFilterButtonElement) {
+    return getRandomPictures(pictures);
+  }
 
-  // Отрисовка с задержкой 500 мс
-  const renderFilteredPictures = debounce((filteredPictures) => {
-    renderThumbnails(filteredPictures);
-  }, RERENDER_DELAY);
+  if (selectedFilterButtonElement === discussedFilterButtonElement) {
+    return discussedPictures;
+  }
 
-  // Переключение активной кнопки
-  const setActiveButton = (activeButton) => {
-    filtersForm.querySelectorAll('.img-filters__button').forEach((button) => {
-      button.classList.remove('img-filters__button--active');
-    });
+  if (selectedFilterButtonElement === defaultFilterButtonElement) {
+    return pictures.slice();
+  }
 
-    activeButton.classList.add('img-filters__button--active');
-  };
+  return null;
+};
 
-  // Обработка переключения фильтров
-  const onFilterClick = (evt) => {
-    const clickedButton = evt.target.closest('.img-filters__button');
+// Создание обработчика переключения фильтров
+const createFilterClickHandler = (pictures, discussedPictures) => {
+  const renderFilteredPictures = debounce(
+    renderThumbnails,
+    RERENDER_DELAY
+  );
 
-    if (!clickedButton || clickedButton.classList.contains('img-filters__button--active')) {
+  return (evt) => {
+    const selectedFilterButtonElement = evt.target.closest(
+      FILTER_BUTTON_SELECTOR
+    );
+
+    if (
+      !selectedFilterButtonElement ||
+      selectedFilterButtonElement.classList.contains(ACTIVE_FILTER_CLASS)
+    ) {
       return;
     }
 
-    setActiveButton(clickedButton);
+    const filteredPictures = getFilteredPictures(
+      selectedFilterButtonElement,
+      pictures,
+      discussedPictures
+    );
 
-    let filteredPictures = pictures;
-
-    if (clickedButton === randomButton) {
-      filteredPictures = getRandomPictures(pictures);
+    if (filteredPictures === null) {
+      return;
     }
 
-    if (clickedButton === discussedButton) {
-      filteredPictures = getDiscussedPictures(pictures);
-    }
-
-    if (clickedButton === defaultButton) {
-      filteredPictures = pictures.slice();
-    }
-
+    setActiveButton(selectedFilterButtonElement);
     renderFilteredPictures(filteredPictures);
   };
+};
 
-  filtersForm.addEventListener('click', onFilterClick);
+// Инициализация фильтров
+const initFilters = (pictures) => {
+  const discussedPictures = getDiscussedPictures(pictures);
+
+  filtersElement.classList.remove('img-filters--inactive');
+
+  filtersFormElement.addEventListener(
+    'click',
+    createFilterClickHandler(pictures, discussedPictures)
+  );
 };
 
 export { initFilters };

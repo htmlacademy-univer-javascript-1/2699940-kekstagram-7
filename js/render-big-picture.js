@@ -1,4 +1,6 @@
 
+const COMMENTS_PER_STEP = 5;
+
 const bigPicture = document.querySelector('.big-picture');
 
 const bigPictureImage = bigPicture.querySelector(
@@ -9,17 +11,11 @@ const commentsContainer = bigPicture.querySelector(
   '.social__comments'
 );
 const description = bigPicture.querySelector('.social__caption');
-
 const commentCountBlock = bigPicture.querySelector(
   '.social__comment-count'
 );
 const commentsLoader = bigPicture.querySelector('.comments-loader');
 const closeButton = bigPicture.querySelector('.big-picture__cancel');
-
-const COMMENTS_PER_STEP = 5;
-
-let currentComments = [];
-let shownCommentsCount = 0;
 
 // Элементы счётчика комментариев
 commentCountBlock.innerHTML = `
@@ -35,6 +31,10 @@ const shownCountElement = commentCountBlock.querySelector(
 const totalCountElement = commentCountBlock.querySelector(
   '.social__comment-total-count'
 );
+
+let currentComments = [];
+let shownCommentsCount = 0;
+let onDocumentKeydown = null;
 
 // Создание одного комментария
 const createComment = (comment) => {
@@ -88,10 +88,16 @@ const renderNextComments = () => {
 const closeBigPicture = () => {
   bigPicture.classList.add('hidden');
   document.body.classList.remove('modal-open');
+
+  // Удаляем обработчик Escape при закрытии окна
+  if (onDocumentKeydown !== null) {
+    document.removeEventListener('keydown', onDocumentKeydown);
+    onDocumentKeydown = null;
+  }
 };
 
-// Закрытие по Escape
-const onDocumentKeydown = (evt) => {
+// Обработка Escape
+const onKeydown = (evt) => {
   if (
     evt.key === 'Escape' &&
     !bigPicture.classList.contains('hidden')
@@ -120,17 +126,17 @@ const openBigPicture = (photo) => {
   totalCountElement.textContent = currentComments.length;
 
   commentCountBlock.classList.remove('hidden');
-
   commentsLoader.classList.remove('hidden');
+
+  // Добавляем обработчик Escape только при открытии окна
+  onDocumentKeydown = onKeydown;
+  document.addEventListener('keydown', onDocumentKeydown);
 
   renderNextComments();
 };
 
 // Обработчики событий
 commentsLoader.addEventListener('click', renderNextComments);
-
 closeButton.addEventListener('click', closeBigPicture);
-
-document.addEventListener('keydown', onDocumentKeydown);
 
 export { openBigPicture };
