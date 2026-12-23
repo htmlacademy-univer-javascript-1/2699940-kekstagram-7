@@ -1,11 +1,4 @@
 
-const effectsList = document.querySelector('.effects__list');
-const previewImage = document.querySelector('.img-upload__preview img');
-
-const effectLevelContainer = document.querySelector('.img-upload__effect-level');
-const effectLevelInput = document.querySelector('.effect-level__value');
-const sliderElement = document.querySelector('.effect-level__slider');
-
 const EFFECTS = {
   chrome: {
     filter: 'grayscale',
@@ -44,6 +37,12 @@ const EFFECTS = {
   }
 };
 
+const effectsListElement = document.querySelector('.effects__list');
+const previewImageElement = document.querySelector('.img-upload__preview img');
+const effectLevelContainerElement = document.querySelector('.img-upload__effect-level');
+const effectLevelInputElement = document.querySelector('.effect-level__value');
+const sliderElement = document.querySelector('.effect-level__slider');
+
 let currentEffect = 'none';
 
 // Создаём слайдер
@@ -58,22 +57,22 @@ noUiSlider.create(sliderElement, {
 });
 
 // По умолчанию эффект оригинальный
-effectLevelContainer.classList.add('hidden');
+effectLevelContainerElement.classList.add('hidden');
 
 // Обновляем эффект при перемещении слайдера
 sliderElement.noUiSlider.on('update', () => {
   const value = Number(sliderElement.noUiSlider.get());
 
-  effectLevelInput.value = value;
+  effectLevelInputElement.value = value;
 
   const effect = EFFECTS[currentEffect];
 
   if (!effect) {
-    previewImage.style.removeProperty('filter');
+    previewImageElement.style.removeProperty('filter');
     return;
   }
 
-  previewImage.style.filter =
+  previewImageElement.style.filter =
     `${effect.filter}(${value}${effect.unit})`;
 });
 
@@ -91,7 +90,7 @@ const resetSlider = () => {
 };
 
 // Переключаем эффекты
-effectsList.addEventListener('change', (evt) => {
+effectsListElement.addEventListener('change', (evt) => {
   if (!evt.target.matches('.effects__radio')) {
     return;
   }
@@ -99,14 +98,14 @@ effectsList.addEventListener('change', (evt) => {
   currentEffect = evt.target.value;
 
   if (currentEffect === 'none') {
-    effectLevelContainer.classList.add('hidden');
+    effectLevelContainerElement.classList.add('hidden');
     resetSlider();
     return;
   }
 
   const effect = EFFECTS[currentEffect];
 
-  effectLevelContainer.classList.remove('hidden');
+  effectLevelContainerElement.classList.remove('hidden');
 
   sliderElement.noUiSlider.updateOptions({
     range: {
@@ -125,13 +124,13 @@ const resetEffects = () => {
 
   document.querySelector('#effect-none').checked = true;
 
-  effectLevelContainer.classList.add('hidden');
+  effectLevelContainerElement.classList.add('hidden');
 
-  previewImage.style.removeProperty('filter');
+  previewImageElement.style.removeProperty('filter');
 
   resetSlider();
 
-  effectLevelInput.value = 100;
+  effectLevelInputElement.value = 100;
 };
 
 export { resetEffects };
